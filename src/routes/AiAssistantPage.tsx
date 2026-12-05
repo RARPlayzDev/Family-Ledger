@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Check, Copy, Send, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MarkdownMessage } from '@/components/shared/MarkdownMessage';
 import { askGroqAssistant, type AiChatMessage } from '@/lib/groq';
 import { useHousehold } from '@/hooks/use-household';
 import { useMonthlyInsights } from '@/hooks/use-analytics';
@@ -210,13 +211,17 @@ export function AiAssistantPage() {
 
                 <div
                   className={cn(
-                    'group relative max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap sm:text-sm',
+                    'group relative max-w-[90%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:max-w-[85%] sm:text-sm',
                     msg.role === 'user'
-                      ? 'bg-accent text-accent-ink shadow-soft'
+                      ? 'bg-accent text-accent-ink shadow-soft whitespace-pre-wrap'
                       : 'border border-line bg-surface-raised text-content',
                   )}
                 >
-                  {msg.content}
+                  {msg.role === 'assistant' ? (
+                    <MarkdownMessage content={msg.content} />
+                  ) : (
+                    msg.content
+                  )}
                   {msg.role === 'assistant' ? (
                     <button
                       type="button"

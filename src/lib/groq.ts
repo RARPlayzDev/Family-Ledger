@@ -109,7 +109,7 @@ export async function askGroqAssistant({
       body: JSON.stringify({
         model,
         temperature: 0.4,
-        max_tokens: 700,
+        max_tokens: 2048,
         messages: [{ role: 'system', content: systemPrompt }, ...messages.slice(-12)],
       }),
     });

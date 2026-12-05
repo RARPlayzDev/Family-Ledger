@@ -31,7 +31,7 @@ export function TopBar() {
       className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/65"
       aria-label="Primary"
     >
-      <div className="flex min-h-[56px] items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:px-8">
+      <div className="flex min-h-[56px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:px-8">
         <Link to="/app" className="shrink-0 lg:hidden">
           <FamilyLedgerLogo compact />
         </Link>
@@ -40,8 +40,8 @@ export function TopBar() {
           <HouseholdSwitcher />
         </div>
 
-        <div className="ml-auto flex min-w-0 items-center gap-2">
-          <div className="min-w-0 lg:hidden">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2">
+          <div className="min-w-0 max-w-[128px] overflow-hidden sm:max-w-[200px] lg:hidden">
             <HouseholdSwitcher />
           </div>
 
@@ -49,7 +49,7 @@ export function TopBar() {
             <>
               <Button
                 size="sm"
-                className="hidden sm:inline-flex"
+                className="hidden shrink-0 sm:inline-flex"
                 onClick={() => composer.openCreate()}
               >
                 <Plus className="size-3.5" />
@@ -57,7 +57,7 @@ export function TopBar() {
               </Button>
               <Button
                 size="icon-sm"
-                className="sm:hidden"
+                className="shrink-0 sm:hidden"
                 aria-label="Add expense"
                 onClick={() => composer.openCreate()}
               >
@@ -71,7 +71,7 @@ export function TopBar() {
               <button
                 type="button"
                 aria-label="Account menu"
-                className="flex min-touch shrink-0 items-center justify-center rounded-full p-1 transition-opacity hover:opacity-90 active:opacity-80"
+                className="flex min-touch shrink-0 items-center justify-center rounded-full p-0.5 transition-opacity hover:opacity-90 active:opacity-80"
               >
                 <Avatar
                   name={displayName}
@@ -79,7 +79,7 @@ export function TopBar() {
                   size="md"
                   className="hidden lg:flex"
                 />
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised text-xs font-semibold text-content lg:hidden">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised text-[11px] font-semibold text-content lg:hidden">
                   {initialsFromName(displayName)}
                 </span>
               </button>
