@@ -15,12 +15,12 @@
     --fl-surface-active: #232836;
     --fl-line: #1E222D;
     --fl-line-strong: #2C3242;
-    --fl-accent: #2DD4BF;
-    --fl-accent-strong: #14B8A6;
-    --fl-accent-soft: rgba(45, 212, 191, 0.12);
+    --fl-accent: #8B5CF6;
+    --fl-accent-strong: #7C3AED;
+    --fl-accent-soft: rgba(139, 92, 246, 0.14);
     --fl-violet: #8B5CF6;
     --fl-violet-soft: rgba(139, 92, 246, 0.14);
-    --fl-accent-ink: #064E3B;
+    --fl-accent-ink: #FFFFFF;
     --fl-content: #F1F5F9;
     --fl-content-muted: #94A3B8;
     --fl-content-subtle: #64748B;
@@ -28,7 +28,7 @@
     --fl-danger-soft: rgba(248, 113, 113, 0.10);
     --fl-warn: #FBBF24;
     --fl-warn-soft: rgba(251, 191, 36, 0.10);
-    --fl-positive: #2DD4BF;
+    --fl-positive: #38BDF8;
     --fl-radius: 8px;
     --fl-shadow-panel: 0 1px 0 0 rgba(255,255,255,0.03) inset,
       0 12px 32px -20px rgba(0,0,0,0.75);
@@ -135,7 +135,7 @@
   }
 
   ::selection {
-    background: rgba(154, 230, 180, 0.25);
+    background: rgba(139, 92, 246, 0.30);
   }
 
   /* Desktop scrollbars stay subtle; mobile uses native scrolling. */

@@ -4,6 +4,7 @@ import {
   PiggyBank,
   Receipt,
   Settings,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -28,6 +29,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { to: '/app/analytics', label: 'Analytics', shortLabel: 'Charts', icon: BarChart3 },
   { to: '/app/budgets', label: 'Budgets', shortLabel: 'Budget', icon: PiggyBank },
   { to: '/app/members', label: 'Family', shortLabel: 'Family', icon: Users },
+  { to: '/app/assistant', label: 'AI Assistant', shortLabel: 'AI', icon: Sparkles },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [

@@ -9,12 +9,12 @@ import { formatINR } from '@/domain/money';
  */
 
 export const CHART_COLORS = {
-  accent: '#9AE6B4',
-  accentSoft: 'rgba(154, 230, 180, 0.18)',
-  grid: '#25282D',
-  axis: '#6C737D',
-  axisText: '#9BA1AA',
-  surface: '#141619',
+  accent: '#8B5CF6',
+  accentSoft: 'rgba(139, 92, 246, 0.20)',
+  grid: '#1E222D',
+  axis: '#64748B',
+  axisText: '#94A3B8',
+  surface: '#101218',
 } as const;
 
 export const AXIS_PROPS = {

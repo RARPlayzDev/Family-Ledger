@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 
 type CategoryShareItem = ReturnType<typeof withCategoryShares>[number];
 
-const RING_PALETTE = ['#2DD4BF', '#8B5CF6', '#38BDF8', '#34D399', '#F472B6', '#FBBF24'];
+const RING_PALETTE = ['#8B5CF6', '#38BDF8', '#6366F1', '#EC4899', '#A855F7', '#F59E0B'];
 
 /**
  * Reference-inspired "All Expenses" donut card with Category / Member switcher.

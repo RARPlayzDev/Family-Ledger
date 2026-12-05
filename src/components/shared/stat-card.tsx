@@ -23,7 +23,7 @@ const SPARK_PATHS = {
 
 const SPARK_COLORS: Record<StatTone, string> = {
   neutral: '#8B5CF6',
-  positive: '#2DD4BF',
+  positive: '#38BDF8',
   warn: '#FBBF24',
   danger: '#F87171',
 };

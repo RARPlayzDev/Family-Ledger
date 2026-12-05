@@ -16,7 +16,7 @@ export function MobileNav() {
         'pb-[env(safe-area-inset-bottom)] lg:hidden',
       )}
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-6">
         {MOBILE_NAV.map((item) => (
           <li key={item.to}>
             <NavLink

@@ -5,26 +5,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        // FamilyLedger · dark, minimal, professional finance palette.
-        canvas: '#090A0C',
+        // FamilyLedger · dark obsidian + electric violet finance palette.
+        canvas: '#08090C',
         surface: {
-          DEFAULT: '#0F1115',
-          raised: '#14171D',
-          sunken: '#0C0D10',
+          DEFAULT: '#101218',
+          raised: '#161922',
+          sunken: '#0B0D12',
           /** Pressed / hovered tint for rows, menus and chips. */
-          hover: '#1C2129',
+          hover: '#1C202B',
           /** Selected / active tint for chips, tiles and code blocks. */
-          active: '#232934',
+          active: '#232836',
         },
         line: {
-          DEFAULT: '#23282F',
-          strong: '#313841',
+          DEFAULT: '#1E222D',
+          strong: '#2C3242',
         },
         accent: {
-          DEFAULT: '#2DD4BF',
-          strong: '#14B8A6',
-          soft: 'rgba(45, 212, 191, 0.10)',
-          ink: '#064E3B',
+          DEFAULT: '#8B5CF6',
+          strong: '#7C3AED',
+          soft: 'rgba(139, 92, 246, 0.14)',
+          ink: '#FFFFFF',
         },
         content: {
           DEFAULT: '#F1F5F9',
@@ -39,7 +39,7 @@ export default {
           DEFAULT: '#FBBF24',
           soft: 'rgba(251, 191, 36, 0.10)',
         },
-        positive: '#2DD4BF',
+        positive: '#38BDF8',
       },
       fontFamily: {
         sans: [

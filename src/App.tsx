@@ -24,6 +24,7 @@ import { AnalyticsPage } from '@/routes/AnalyticsPage';
 import { BudgetsPage } from '@/routes/BudgetsPage';
 import { MembersPage } from '@/routes/MembersPage';
 import { SettingsPage } from '@/routes/SettingsPage';
+import { AiAssistantPage } from '@/routes/AiAssistantPage';
 
 /**
  * Landing route. Everything simply enters the app; an active session (or the
@@ -83,6 +84,7 @@ export function App() {
                     <Route path="analytics" element={<AnalyticsPage />} />
                     <Route path="budgets" element={<BudgetsPage />} />
                     <Route path="members" element={<MembersPage />} />
+                    <Route path="assistant" element={<AiAssistantPage />} />
                     <Route path="settings" element={<SettingsPage />} />
                   </Route>
 
