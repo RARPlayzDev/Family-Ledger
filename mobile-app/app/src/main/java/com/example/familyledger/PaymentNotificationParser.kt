@@ -79,17 +79,31 @@ object PaymentNotificationParser {
         "sent",
         "spent",
         "payment of",
+        "payment successful",
+        "payment complete",
         "transferred",
+        "trf to",
         "withdrawn",
         "charged",
         "purchase of",
         "txn of",
+        "txn ",
         "auto-pay",
         "autopay",
     )
 
     private val AMOUNT_REGEX = Regex(
         """(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val SUFFIX_CURRENCY_REGEX = Regex(
+        """\b([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:rs\.?|inr)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val DEBIT_AMOUNT_REGEX = Regex(
+        """\b(?:debited\s+(?:by|for|with|of)|paid|spent|sent|transferred|withdrawn)\s+(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\b""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -100,7 +114,7 @@ object PaymentNotificationParser {
     )
 
     private val TRAILING_NOISE_REGEX = Regex(
-        """\s+(?:via|using|through|from|on|ref|utr|upi|with|for\s+a/c|a/c|avl|bal)\b.*$""",
+        """\s+(?:via|using|through|from|on|ref|refno|utr|upi|with|for\s+a/c|a/c|avl|bal)\b.*$""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -133,7 +147,10 @@ object PaymentNotificationParser {
         // Even in a payment app, require a debit signal unless it's clearly a payment confirmation.
         if (!hasDebit) return null
 
-        val amountMatch = AMOUNT_REGEX.find(combined) ?: return null
+        val amountMatch = AMOUNT_REGEX.find(combined)
+            ?: SUFFIX_CURRENCY_REGEX.find(combined)
+            ?: DEBIT_AMOUNT_REGEX.find(combined)
+            ?: return null
         val rawAmount = amountMatch.groupValues[1].replace(",", "")
         val decimal = rawAmount.toBigDecimalOrNull() ?: return null
         if (decimal <= BigDecimal.ZERO) return null

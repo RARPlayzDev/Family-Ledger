@@ -21,9 +21,17 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         if (!PaymentCapturePreferences.isAutoPopupEnabled(this)) return
 
         val extras = notification.extras ?: return
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-        val text = bigText ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
+        val regularText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
+        val linesText = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotEmpty) }
+            ?.joinToString(" · ")
+        val text = listOfNotNull(
+            bigText?.takeIf(String::isNotEmpty),
+            regularText?.takeIf(String::isNotEmpty),
+            linesText?.takeIf(String::isNotEmpty),
+        ).distinct().joinToString(" · ")
 
         val parsed = PaymentNotificationParser.parse(packageName, title, text) ?: return
         if (PaymentCapturePreferences.isDuplicateAndRecord(this, parsed.amountPaise)) return

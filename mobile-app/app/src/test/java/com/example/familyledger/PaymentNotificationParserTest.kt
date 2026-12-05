@@ -39,6 +39,21 @@ class PaymentNotificationParserTest {
     }
 
     @Test
+    fun parsesSbiUpiSmsWithoutCurrencySymbol() {
+        val result = PaymentNotificationParser.parse(
+            packageName = "com.google.android.apps.messaging",
+            title = "JX-SBIUPI",
+            text = "Dear UPI user A/C X1234 debited by 150.0 on date 05Dec26 trf to SWIGGY Refno 123456",
+        )
+        assertNotNull(result)
+        assertEquals("150", result!!.amount)
+        assertEquals("SWIGGY", result.merchant)
+        assertEquals("upi", result.paymentMethod)
+        assertEquals("food", result.categoryHint)
+        assertEquals("Bank SMS", result.sourceApp)
+    }
+
+    @Test
     fun ignoresOtpAndCreditMessages() {
         assertNull(
             PaymentNotificationParser.parse(
