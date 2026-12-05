@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowRight,
   BellRing,
@@ -50,6 +50,15 @@ const FEATURES = [
  */
 export function LandingPage() {
   const { session } = useSession();
+
+  const isAndroidShell =
+    typeof navigator !== 'undefined' &&
+    (navigator.userAgent.includes('AndroidFamilyLedger') ||
+      typeof window.FamilyLedgerAndroid !== 'undefined');
+
+  if (isAndroidShell) {
+    return <Navigate to="/app" replace />;
+  }
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-canvas text-content">

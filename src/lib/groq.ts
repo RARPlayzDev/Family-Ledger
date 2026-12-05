@@ -3,19 +3,51 @@ export type AiChatMessage = {
   content: string;
 };
 
-const GROQ_MODELS = [
+const PREFERRED_MODELS = [
   'llama-3.1-8b-instant',
-  'llama3-8b-8192',
-  'gemma2-9b-it',
   'llama-3.3-70b-versatile',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3-32b',
 ];
+
+async function resolveActiveGroqModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) return PREFERRED_MODELS;
+    const json = (await res.json()) as { data?: Array<{ id?: string; active?: boolean }> };
+    const available = (json.data ?? [])
+      .filter((m) => m.id && m.active !== false)
+      .map((m) => m.id as string)
+      .filter(
+        (id) =>
+          !id.includes('whisper') &&
+          !id.includes('guard') &&
+          !id.includes('tts') &&
+          !id.includes('safeguard'),
+      );
+    if (available.length === 0) return PREFERRED_MODELS;
+
+    const ordered: string[] = [];
+    for (const pref of PREFERRED_MODELS) {
+      if (available.includes(pref)) ordered.push(pref);
+    }
+    for (const id of available) {
+      if (!ordered.includes(id)) ordered.push(id);
+    }
+    return ordered;
+  } catch {
+    return PREFERRED_MODELS;
+  }
+}
 
 /**
  * Sends a chat turn to Groq.
  *
  * Uses `/api/ai` in production (Vercel) so `GROQ_API_KEY` stays server-side,
  * and falls back to `VITE_GROQ_API_KEY` during local `npm run dev` when `/api/ai`
- * is unavailable. Automatically falls back across Groq models if one is unavailable.
+ * is unavailable. Automatically resolves active Groq models for your key.
  */
 export async function askGroqAssistant({
   messages,
@@ -54,6 +86,7 @@ export async function askGroqAssistant({
     );
   }
 
+  const trimmedKey = clientKey.trim();
   const systemPrompt = [
     'You are FamilyLedger AI, a fast, helpful personal & family finance assistant.',
     'You can answer questions about the user’s FamilyLedger household data provided below AND general external finance, budgeting, tax, UPI, or saving questions.',
@@ -63,13 +96,15 @@ export async function askGroqAssistant({
     .filter(Boolean)
     .join('\n');
 
+  const models = await resolveActiveGroqModels(trimmedKey);
   let lastError = 'Groq API error';
-  for (const model of GROQ_MODELS) {
+
+  for (const model of models.slice(0, 5)) {
     const directRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${clientKey.trim()}`,
+        Authorization: `Bearer ${trimmedKey}`,
       },
       body: JSON.stringify({
         model,
@@ -88,7 +123,11 @@ export async function askGroqAssistant({
 
     const errText = await directRes.text();
     lastError = errText || `Groq API error (${directRes.status})`;
-    if (!lastError.includes('model_not_found') && directRes.status !== 404) {
+    const isModelIssue =
+      lastError.includes('model_not_found') ||
+      lastError.includes('model_decommissioned') ||
+      directRes.status === 404;
+    if (!isModelIssue) {
       throw new Error(lastError);
     }
   }

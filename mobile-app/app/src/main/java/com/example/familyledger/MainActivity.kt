@@ -1028,8 +1028,8 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val TAG = "FamilyLedger"
 
-        /** The deployed web app this shell wraps. */
-        const val START_URL = "https://familyledger-eight.vercel.app/"
+        /** The deployed web app this shell wraps (skips landing page inside app). */
+        const val START_URL = "https://familyledger-eight.vercel.app/app"
         const val APP_HOST = "familyledger-eight.vercel.app"
 
         /** Name the web app looks for on `window` to find the save bridge. */

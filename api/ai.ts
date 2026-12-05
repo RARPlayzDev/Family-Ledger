@@ -1,17 +1,49 @@
 declare const process: { env: Record<string, string | undefined> };
 
-const GROQ_MODELS = [
+const PREFERRED_MODELS = [
   'llama-3.1-8b-instant',
-  'llama3-8b-8192',
-  'gemma2-9b-it',
   'llama-3.3-70b-versatile',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3-32b',
 ];
+
+async function resolveActiveGroqModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) return PREFERRED_MODELS;
+    const json = (await res.json()) as { data?: Array<{ id?: string; active?: boolean }> };
+    const available = (json.data ?? [])
+      .filter((m) => m.id && m.active !== false)
+      .map((m) => m.id as string)
+      .filter(
+        (id) =>
+          !id.includes('whisper') &&
+          !id.includes('guard') &&
+          !id.includes('tts') &&
+          !id.includes('safeguard'),
+      );
+    if (available.length === 0) return PREFERRED_MODELS;
+
+    const ordered: string[] = [];
+    for (const pref of PREFERRED_MODELS) {
+      if (available.includes(pref)) ordered.push(pref);
+    }
+    for (const id of available) {
+      if (!ordered.includes(id)) ordered.push(id);
+    }
+    return ordered;
+  } catch {
+    return PREFERRED_MODELS;
+  }
+}
 
 /**
  * Vercel Serverless Function: POST /api/ai
  *
  * Proxies chat completions to Groq using the server-side `GROQ_API_KEY`
- * environment variable and automatically falls back across available Groq models.
+ * environment variable and dynamically discovers active Groq chat models.
  */
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
@@ -40,9 +72,10 @@ export default async function handler(req: any, res: any) {
       .filter(Boolean)
       .join('\n');
 
+    const models = await resolveActiveGroqModels(apiKey);
     let lastError = 'Groq API error';
 
-    for (const model of GROQ_MODELS) {
+    for (const model of models.slice(0, 5)) {
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -65,7 +98,11 @@ export default async function handler(req: any, res: any) {
 
       const text = await response.text();
       lastError = text || `Groq API error (${response.status})`;
-      if (!lastError.includes('model_not_found') && response.status !== 404) {
+      const isModelIssue =
+        lastError.includes('model_not_found') ||
+        lastError.includes('model_decommissioned') ||
+        response.status === 404;
+      if (!isModelIssue) {
         return res.status(response.status).json({ error: lastError });
       }
     }

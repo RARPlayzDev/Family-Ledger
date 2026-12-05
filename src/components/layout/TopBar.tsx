@@ -1,5 +1,5 @@
-import { Link, NavLink } from 'react-router-dom';
-import { LogOut, Plus, Settings, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { LogOut, Plus, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
 import {
@@ -12,16 +12,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { FamilyLedgerLogo } from '@/components/brand/FamilyLedgerLogo';
 import { HouseholdSwitcher } from '@/components/layout/HouseholdSwitcher';
-import { PRIMARY_NAV } from '@/components/layout/nav-items';
 import { useSession } from '@/hooks/use-session';
 import { useHousehold } from '@/hooks/use-household';
 import { useExpenseComposer } from '@/features/expenses/use-expense-composer';
 import { initialsFromName } from '@/services/auth.service';
-import { cn } from '@/lib/utils';
 
 /**
- * Sticky top bar: FamilyLedger Z-logo, centered pill navigation on desktop,
- * household switcher, quick-add expense, and account menu.
+ * Sticky top bar: mobile Z-logo beside FamilyLedger, household switcher,
+ * quick-add expense, and account menu.
  */
 export function TopBar() {
   const { displayName, email, profile, signOut } = useSession();
@@ -33,57 +31,22 @@ export function TopBar() {
       className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/65"
       aria-label="Primary"
     >
-      <div className="flex min-h-[60px] items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:px-8">
-        <Link to="/app" className="shrink-0">
-          <FamilyLedgerLogo compact className="lg:hidden" />
-          <span className="hidden text-base font-semibold tracking-tight text-content lg:inline">
-            FamilyLedger
-          </span>
+      <div className="flex min-h-[56px] items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:px-8">
+        <Link to="/app" className="shrink-0 lg:hidden">
+          <FamilyLedgerLogo compact />
         </Link>
 
-        {/* Desktop pill navigation bar */}
-        <nav
-          aria-label="Top navigation"
-          className="mx-auto hidden items-center gap-1 rounded-2xl border border-line bg-surface p-1 xl:flex"
-        >
-          {PRIMARY_NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
-                  'rounded-xl px-3.5 py-1.5 text-xs font-medium transition-all',
-                  isActive
-                    ? 'bg-surface-raised text-content shadow-soft'
-                    : 'text-content-muted hover:text-content',
-                )
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="hidden lg:block">
+          <HouseholdSwitcher />
+        </div>
 
-        <div className="ml-auto flex min-w-0 items-center gap-2 xl:ml-0">
-          <div className="min-w-0">
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <div className="min-w-0 lg:hidden">
             <HouseholdSwitcher />
           </div>
 
           {hasHousehold ? (
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                asChild
-                aria-label="Open AI Assistant"
-                className="hidden border-accent/35 bg-accent-soft text-content hover:bg-accent/20 sm:inline-flex xl:hidden"
-              >
-                <Link to="/app/assistant">
-                  <Sparkles className="size-3.5 text-accent" />
-                  <span>AI</span>
-                </Link>
-              </Button>
               <Button
                 size="sm"
                 className="hidden sm:inline-flex"
