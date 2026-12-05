@@ -23,4 +23,11 @@
 
     <!-- Navigation -->
     <string name="press_back_again">Press back again to exit</string>
+
+    <!-- Automatic payment capture -->
+    <string name="payment_channel_name">Payment Alerts</string>
+    <string name="payment_channel_description">Quick-add expense prompts when a payment notification is detected</string>
+    <string name="payment_notification_title">Payment detected: ₹%1$s</string>
+    <string name="payment_notification_body_merchant">Tap to add expense for %1$s</string>
+    <string name="payment_notification_body_generic">Tap to add expense to FamilyLedger</string>
 </resources>

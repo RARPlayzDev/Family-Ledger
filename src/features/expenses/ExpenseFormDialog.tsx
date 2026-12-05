@@ -40,6 +40,7 @@ import { PAYMENT_METHOD_LABELS } from '@/domain/expenses';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { memberSummaryOf } from '@/services/households.service';
+import type { PaymentMethod } from '@/types/database';
 import type { ExpenseWithRelations } from '@/types/domain';
 import {
   NO_CATEGORY,
@@ -47,6 +48,7 @@ import {
   emptyExpenseValues,
   expenseFormSchema,
   expenseValuesFromRow,
+  matchCategoryByHint,
   parseAmountToPaise,
   toExpenseWriteInput,
   type ExpenseFormValues,
@@ -60,6 +62,12 @@ export type ExpenseFormDialogProps = {
   presetDate?: string;
   /** Pre-selected category (used by the budgets page shortcuts). */
   presetCategoryId?: string | null;
+  presetAmount?: string;
+  presetMerchant?: string;
+  presetPaymentMethod?: PaymentMethod;
+  presetNote?: string;
+  presetCategoryHint?: string;
+  presetSourceLabel?: string;
 };
 
 /**
@@ -75,6 +83,12 @@ export function ExpenseFormDialog({
   expense,
   presetDate,
   presetCategoryId,
+  presetAmount,
+  presetMerchant,
+  presetPaymentMethod,
+  presetNote,
+  presetCategoryHint,
+  presetSourceLabel,
 }: ExpenseFormDialogProps) {
   const { householdId, isOwner, members, membersLoading, timezone } = useHousehold();
   const { userId } = useSession();
@@ -85,12 +99,19 @@ export function ExpenseFormDialog({
 
   const today = todayIsoInTimeZone(timezone);
 
+  const resolvedPresetCategoryId =
+    presetCategoryId ?? matchCategoryByHint(categoriesQuery.data ?? [], presetCategoryHint);
+
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: emptyExpenseValues({
       today: presetDate ?? today,
       memberId: userId ?? '',
-      categoryId: presetCategoryId,
+      categoryId: resolvedPresetCategoryId,
+      paymentMethod: presetPaymentMethod,
+      amount: presetAmount,
+      merchant: presetMerchant,
+      note: presetNote,
     }),
   });
 
@@ -101,14 +122,44 @@ export function ExpenseFormDialog({
       form.reset(expenseValuesFromRow(expense));
       return;
     }
+    const matchedCategory =
+      presetCategoryId ?? matchCategoryByHint(categoriesQuery.data ?? [], presetCategoryHint);
     form.reset(
       emptyExpenseValues({
         today: presetDate ?? today,
         memberId: userId ?? '',
-        categoryId: presetCategoryId,
+        categoryId: matchedCategory,
+        paymentMethod: presetPaymentMethod,
+        amount: presetAmount,
+        merchant: presetMerchant,
+        note: presetNote,
       }),
     );
-  }, [open, expense, presetDate, presetCategoryId, today, userId, form]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    open,
+    expense,
+    presetDate,
+    presetCategoryId,
+    presetPaymentMethod,
+    presetAmount,
+    presetMerchant,
+    presetNote,
+    presetCategoryHint,
+    today,
+    userId,
+    form,
+  ]);
+
+  // If categories finish loading after the dialog opened, apply the hint once.
+  useEffect(() => {
+    if (!open || expense || presetCategoryId || !presetCategoryHint) return;
+    if (form.getValues('category_id') !== NO_CATEGORY) return;
+    const matched = matchCategoryByHint(categoriesQuery.data ?? [], presetCategoryHint);
+    if (matched) {
+      form.setValue('category_id', matched, { shouldDirty: false });
+    }
+  }, [open, expense, presetCategoryId, presetCategoryHint, categoriesQuery.data, form]);
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const amountPreview = parseAmountToPaise(form.watch('amount') ?? '');
@@ -161,7 +212,9 @@ export function ExpenseFormDialog({
           <DialogDescription>
             {expense
               ? 'Changes are visible to every member of the household.'
-              : 'This is recorded in the shared household ledger.'}
+              : presetSourceLabel
+                ? `Auto-filled from ${presetSourceLabel}. Review category and tap Save.`
+                : 'This is recorded in the shared household ledger.'}
           </DialogDescription>
         </DialogHeader>
 

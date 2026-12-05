@@ -1,9 +1,12 @@
 package com.example.familyledger
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
@@ -14,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import android.util.Log
 import android.view.View
@@ -41,6 +45,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -52,6 +57,7 @@ import androidx.core.view.updatePadding
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.example.familyledger.databinding.ActivityMainBinding
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -81,6 +87,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var fileChooser: ActivityResultLauncher<Intent>
+    private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
+    private var skipNextBackgroundRefresh = false
 
     /** Null between a renderer crash and the next successful rebuild. */
     private var webView: WebView? = null
@@ -128,6 +136,11 @@ class MainActivity : AppCompatActivity() {
             ActivityResultContracts.StartActivityForResult(),
             ::onFileChooserResult,
         )
+        notificationPermissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { /* Status is re-read by SettingsPage on resume/focus. */ }
+
+        handlePaymentIntent(intent)
 
         applyEdgeToEdge()
         setUpSwipeToRefresh()
@@ -151,7 +164,11 @@ class MainActivity : AppCompatActivity() {
         val wasBackgrounded = backgroundedAt != 0L
         backgroundedAt = 0L
         webView?.onResume()
-        if (wasBackgrounded) refreshAfterBackground()
+        if (skipNextBackgroundRefresh) {
+            skipNextBackgroundRefresh = false
+        } else if (wasBackgrounded) {
+            refreshAfterBackground()
+        }
     }
 
     override fun onPause() {
@@ -180,10 +197,31 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (handlePaymentIntent(intent)) return
         val deepLink = intent.data ?: return
         if (!isAppUrl(deepLink)) return
         if (webView == null) createWebView()
         webView?.loadUrl(deepLink.toString())
+    }
+
+    private fun handlePaymentIntent(intent: Intent?): Boolean {
+        val paymentJson = intent?.getStringExtra(PaymentPopupDispatcher.EXTRA_PAYMENT_JSON)
+            ?: return false
+        intent.removeExtra(PaymentPopupDispatcher.EXTRA_PAYMENT_JSON)
+        skipNextBackgroundRefresh = true
+        dispatchPaymentToWebView(paymentJson)
+        return true
+    }
+
+    private fun dispatchPaymentToWebView(paymentJson: String) {
+        val view = webView ?: return
+        // Also clear from prefs if we deliver directly via JS event so it won't double-open.
+        PaymentCapturePreferences.consumePendingPaymentJson(this)
+        val escaped = JSONObject.quote(paymentJson)
+        view.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('familyledger:payment-detected', { detail: JSON.parse($escaped) }));",
+            null,
+        )
     }
 
     // ========================= Window & insets =========================
@@ -787,6 +825,105 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setPullToRefreshEnabled(enabled: Boolean) {
             mainHandler.post { this@MainActivity.setPullToRefreshEnabled(enabled) }
+        }
+
+        @JavascriptInterface
+        fun getPaymentCaptureStatus(): String {
+            val notificationAccess = NotificationManagerCompat
+                .getEnabledListenerPackages(this@MainActivity)
+                .contains(packageName)
+            val overlayPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                Settings.canDrawOverlays(this@MainActivity)
+            val postNotifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
+            val autoPopupEnabled = PaymentCapturePreferences.isAutoPopupEnabled(this@MainActivity)
+
+            return JSONObject().apply {
+                put("supported", true)
+                put("notificationAccess", notificationAccess)
+                put("overlayPermission", overlayPermission)
+                put("postNotifications", postNotifications)
+                put("autoPopupEnabled", autoPopupEnabled)
+            }.toString()
+        }
+
+        @JavascriptInterface
+        fun openNotificationListenerSettings() {
+            mainHandler.post {
+                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
+                        putExtra(
+                            Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                            ComponentName(
+                                this@MainActivity,
+                                PaymentNotificationListenerService::class.java,
+                            ).flattenToString(),
+                        )
+                    }
+                } else {
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                }
+                try {
+                    startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openOverlaySettings() {
+            mainHandler.post {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        "package:$packageName".toUri(),
+                    )
+                    try {
+                        startActivity(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun requestPostNotifications() {
+            mainHandler.post {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setAutoPopupEnabled(enabled: Boolean) {
+            PaymentCapturePreferences.setAutoPopupEnabled(this@MainActivity, enabled)
+        }
+
+        @JavascriptInterface
+        fun consumePendingPayment(): String {
+            return PaymentCapturePreferences.consumePendingPaymentJson(this@MainActivity) ?: ""
+        }
+
+        @JavascriptInterface
+        fun triggerTestPaymentPopup() {
+            mainHandler.post {
+                val sample = ParsedPayment(
+                    amount = "249",
+                    amountPaise = 24_900L,
+                    merchant = "Swiggy",
+                    paymentMethod = "upi",
+                    categoryHint = "food",
+                    sourceApp = "GPay",
+                    note = "Test payment notification",
+                )
+                dispatchPaymentToWebView(PaymentCapturePreferences.toJson(sample))
+            }
         }
     }
 

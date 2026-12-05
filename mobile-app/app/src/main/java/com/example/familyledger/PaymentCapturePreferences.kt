@@ -1,0 +1,67 @@
+package com.example.familyledger
+
+import android.content.Context
+import org.json.JSONObject
+
+/**
+ * SharedPreferences store for payment auto-capture settings, pending payment
+ * payloads (if the WebView was cold-starting), and short-window deduplication.
+ */
+object PaymentCapturePreferences {
+
+    private const val PREFS_NAME = "familyledger_payment_capture"
+    private const val KEY_AUTO_POPUP_ENABLED = "auto_popup_enabled"
+    private const val KEY_PENDING_PAYMENT_JSON = "pending_payment_json"
+    private const val KEY_LAST_AMOUNT_PAISE = "last_amount_paise"
+    private const val KEY_LAST_DETECTED_AT = "last_detected_at"
+
+    private const val DEDUP_WINDOW_MS = 20_000L
+
+    fun isAutoPopupEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTO_POPUP_ENABLED, true)
+
+    fun setAutoPopupEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_POPUP_ENABLED, enabled).apply()
+    }
+
+    fun isDuplicateAndRecord(context: Context, amountPaise: Long, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val p = prefs(context)
+        val lastAmount = p.getLong(KEY_LAST_AMOUNT_PAISE, -1L)
+        val lastAt = p.getLong(KEY_LAST_DETECTED_AT, 0L)
+        if (lastAmount == amountPaise && nowMs - lastAt in 0..DEDUP_WINDOW_MS) {
+            return true
+        }
+        p.edit()
+            .putLong(KEY_LAST_AMOUNT_PAISE, amountPaise)
+            .putLong(KEY_LAST_DETECTED_AT, nowMs)
+            .apply()
+        return false
+    }
+
+    fun savePendingPayment(context: Context, payment: ParsedPayment) {
+        prefs(context).edit().putString(KEY_PENDING_PAYMENT_JSON, toJson(payment)).apply()
+    }
+
+    fun consumePendingPaymentJson(context: Context): String? {
+        val p = prefs(context)
+        val json = p.getString(KEY_PENDING_PAYMENT_JSON, null)
+        if (!json.isNullOrEmpty()) {
+            p.edit().remove(KEY_PENDING_PAYMENT_JSON).apply()
+        }
+        return json
+    }
+
+    fun toJson(payment: ParsedPayment): String {
+        return JSONObject().apply {
+            put("amount", payment.amount)
+            put("merchant", payment.merchant)
+            put("paymentMethod", payment.paymentMethod)
+            put("categoryHint", payment.categoryHint)
+            put("note", payment.note)
+            put("sourceApp", payment.sourceApp)
+        }.toString()
+    }
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+}

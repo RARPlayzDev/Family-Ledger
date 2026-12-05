@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isFutureDate, isIsoDate } from '@/domain/dates';
 import { parseRupeeInput } from '@/domain/money';
-import type { ExpenseWithRelations } from '@/types/domain';
+import type { Category, ExpenseWithRelations } from '@/types/domain';
 import type { PaymentMethod } from '@/types/database';
 
 /**
@@ -88,14 +88,17 @@ export function emptyExpenseValues(params: {
   memberId: string;
   categoryId?: string | null;
   paymentMethod?: PaymentMethod;
+  amount?: string;
+  merchant?: string;
+  note?: string;
 }): ExpenseFormValues {
   return {
-    amount: '',
+    amount: params.amount ?? '',
     expense_date: params.today,
     category_id: params.categoryId ?? NO_CATEGORY,
     spent_by: params.memberId,
-    merchant: '',
-    note: '',
+    merchant: params.merchant ?? '',
+    note: params.note ?? '',
     payment_method: params.paymentMethod ?? 'upi',
   };
 }
@@ -113,4 +116,39 @@ export function expenseValuesFromRow(expense: ExpenseWithRelations): ExpenseForm
     note: expense.note ?? '',
     payment_method: expense.payment_method,
   };
+}
+
+const CATEGORY_HINT_ALIASES: Record<string, string[]> = {
+  food: ['food', 'dining', 'restaurant', 'eat', 'cafe', 'coffee', 'snack', 'takeout'],
+  groceries: ['grocer', 'supermarket', 'vegetable', 'milk', 'mart', 'kirana', 'provision'],
+  transport: ['transport', 'travel', 'commute', 'cab', 'taxi', 'auto', 'fuel', 'petrol', 'diesel', 'metro', 'bus', 'train', 'flight'],
+  shopping: ['shop', 'cloth', 'apparel', 'fashion', 'online', 'retail', 'amazon', 'flipkart'],
+  utilities: ['utilit', 'bill', 'electric', 'power', 'water', 'gas', 'internet', 'wifi', 'broadband', 'mobile', 'recharge', 'phone'],
+  health: ['health', 'medic', 'pharma', 'doctor', 'hospital', 'clinic', 'wellness'],
+  entertainment: ['entertain', 'movie', 'cinema', 'stream', 'subscription', 'music', 'game'],
+  rent: ['rent', 'housing', 'home', 'maintenance', 'society'],
+};
+
+/**
+ * Matches a payment category hint (e.g. `"food"`, `"groceries"`) against the
+ * household's active categories by exact or keyword match.
+ */
+export function matchCategoryByHint(
+  categories: readonly Category[],
+  hint?: string,
+): string | null {
+  if (!hint) return null;
+  const normalizedHint = hint.trim().toLowerCase();
+  if (!normalizedHint) return null;
+
+  const active = categories.filter((c) => c.is_active);
+  const direct = active.find((c) => c.name.trim().toLowerCase() === normalizedHint);
+  if (direct) return direct.id;
+
+  const keywords = CATEGORY_HINT_ALIASES[normalizedHint] ?? [normalizedHint];
+  const matched = active.find((category) => {
+    const name = category.name.toLowerCase();
+    return keywords.some((keyword) => name.includes(keyword));
+  });
+  return matched?.id ?? null;
 }

@@ -14,6 +14,14 @@ type FamilyLedgerAndroidBridge = {
    * to a no-op instead of an exception.
    */
   setPullToRefreshEnabled?: (enabled: boolean) => void;
+  /** Payment auto-capture bridge methods (present on Android builds with notification listener). */
+  getPaymentCaptureStatus?: () => string;
+  openNotificationListenerSettings?: () => void;
+  openOverlaySettings?: () => void;
+  requestPostNotifications?: () => void;
+  setAutoPopupEnabled?: (enabled: boolean) => void;
+  consumePendingPayment?: () => string;
+  triggerTestPaymentPopup?: () => void;
 };
 
 declare global {

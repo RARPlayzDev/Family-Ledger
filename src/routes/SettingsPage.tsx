@@ -50,6 +50,7 @@ import {
 import { useDeleteHousehold, useUpdateProfile, useUpdateHousehold } from '@/hooks/use-members';
 import { useToast } from '@/hooks/use-toast';
 import { errorMessage } from '@/lib/errors';
+import { PaymentCaptureCard } from '@/features/settings/PaymentCaptureCard';
 import type { Category } from '@/types/domain';
 
 const COLOR_PRESETS = [
@@ -290,6 +291,8 @@ export function SettingsPage() {
         title="Settings"
         subtitle="Manage personal preferences, household details and category labels"
       />
+
+      <PaymentCaptureCard />
 
       {/* Profile Settings */}
       <Card>

@@ -1,3 +1,5 @@
+import type { PaymentMethod } from '@/types/database';
+
 /**
  * Helpers for the Android shell's JavaScript bridge (see
  * `mobile-app/app/src/main/java/com/example/familyledger/MainActivity.kt`).
@@ -6,6 +8,140 @@
  * `window.FamilyLedgerAndroid` only inside the FamilyLedger WebView, and
  * `src/lib/download.ts` owns the global declaration.
  */
+
+export type DetectedPayment = {
+  amount: string;
+  merchant?: string;
+  paymentMethod?: PaymentMethod;
+  categoryHint?: string;
+  note?: string;
+  sourceApp?: string;
+};
+
+export type PaymentCaptureStatus = {
+  supported: boolean;
+  notificationAccess: boolean;
+  overlayPermission: boolean;
+  postNotifications: boolean;
+  autoPopupEnabled: boolean;
+};
+
+export const PAYMENT_DETECTED_EVENT = 'familyledger:payment-detected';
+
+const VALID_PAYMENT_METHODS: ReadonlySet<string> = new Set([
+  'upi',
+  'cash',
+  'card',
+  'bank_transfer',
+  'other',
+]);
+
+export function normalizePaymentMethod(value: unknown): PaymentMethod | undefined {
+  return typeof value === 'string' && VALID_PAYMENT_METHODS.has(value)
+    ? (value as PaymentMethod)
+    : undefined;
+}
+
+export function isPaymentCaptureSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.FamilyLedgerAndroid?.getPaymentCaptureStatus === 'function'
+  );
+}
+
+export function getPaymentCaptureStatus(): PaymentCaptureStatus {
+  const raw = window.FamilyLedgerAndroid?.getPaymentCaptureStatus?.();
+  if (!raw) {
+    return {
+      supported: false,
+      notificationAccess: false,
+      overlayPermission: false,
+      postNotifications: false,
+      autoPopupEnabled: false,
+    };
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<PaymentCaptureStatus>;
+    return {
+      supported: true,
+      notificationAccess: Boolean(parsed.notificationAccess),
+      overlayPermission: Boolean(parsed.overlayPermission),
+      postNotifications: Boolean(parsed.postNotifications),
+      autoPopupEnabled: Boolean(parsed.autoPopupEnabled),
+    };
+  } catch {
+    return {
+      supported: false,
+      notificationAccess: false,
+      overlayPermission: false,
+      postNotifications: false,
+      autoPopupEnabled: false,
+    };
+  }
+}
+
+export function openNotificationListenerSettings(): void {
+  window.FamilyLedgerAndroid?.openNotificationListenerSettings?.();
+}
+
+export function openOverlaySettings(): void {
+  window.FamilyLedgerAndroid?.openOverlaySettings?.();
+}
+
+export function requestPostNotifications(): void {
+  window.FamilyLedgerAndroid?.requestPostNotifications?.();
+}
+
+export function setAutoPopupEnabled(enabled: boolean): void {
+  window.FamilyLedgerAndroid?.setAutoPopupEnabled?.(enabled);
+}
+
+export function triggerTestPaymentPopup(): void {
+  window.FamilyLedgerAndroid?.triggerTestPaymentPopup?.();
+}
+
+export function parseDetectedPayment(raw: unknown): DetectedPayment | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const amount = typeof obj.amount === 'string' ? obj.amount.trim() : '';
+  if (!amount) return null;
+
+  return {
+    amount,
+    merchant: typeof obj.merchant === 'string' && obj.merchant.trim() ? obj.merchant.trim() : undefined,
+    paymentMethod: normalizePaymentMethod(obj.paymentMethod),
+    categoryHint:
+      typeof obj.categoryHint === 'string' && obj.categoryHint.trim()
+        ? obj.categoryHint.trim()
+        : undefined,
+    note: typeof obj.note === 'string' && obj.note.trim() ? obj.note.trim() : undefined,
+    sourceApp:
+      typeof obj.sourceApp === 'string' && obj.sourceApp.trim() ? obj.sourceApp.trim() : undefined,
+  };
+}
+
+export function consumePendingPayment(): DetectedPayment | null {
+  const raw = window.FamilyLedgerAndroid?.consumePendingPayment?.();
+  if (!raw) return null;
+  try {
+    return parseDetectedPayment(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function subscribePaymentDetected(
+  onPayment: (payment: DetectedPayment) => void,
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<unknown>).detail;
+    const parsed = parseDetectedPayment(detail);
+    if (parsed) onPayment(parsed);
+  };
+  window.addEventListener(PAYMENT_DETECTED_EVENT, handler);
+  return () => window.removeEventListener(PAYMENT_DETECTED_EVENT, handler);
+}
 
 /**
  * Enables or disables the shell's pull-to-refresh gesture.

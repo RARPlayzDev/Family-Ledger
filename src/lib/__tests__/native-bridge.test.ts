@@ -1,5 +1,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initPullToRefreshGuard, setPullToRefreshEnabled } from '@/lib/native-bridge';
+import {
+  PAYMENT_DETECTED_EVENT,
+  consumePendingPayment,
+  initPullToRefreshGuard,
+  setPullToRefreshEnabled,
+  subscribePaymentDetected,
+} from '@/lib/native-bridge';
+import { matchCategoryByHint } from '@/features/expenses/schema';
+import type { Category } from '@/types/domain';
 
 /** MutationObserver callbacks run on the microtask queue; a timer flush covers it. */
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -96,5 +104,86 @@ describe('initPullToRefreshGuard', () => {
     await flush();
     expect(setPull).toHaveBeenCalledTimes(2);
     expect(setPull).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe('payment capture bridge', () => {
+  afterEach(() => {
+    delete window.FamilyLedgerAndroid;
+  });
+
+  it('consumes pending payment JSON from the Android bridge', () => {
+    window.FamilyLedgerAndroid = {
+      saveBase64: () => 'saved',
+      appVersion: () => '0.0.0-test',
+      consumePendingPayment: () =>
+        JSON.stringify({
+          amount: '249.50',
+          merchant: 'Swiggy',
+          paymentMethod: 'upi',
+          categoryHint: 'food',
+          sourceApp: 'GPay',
+        }),
+    };
+
+    expect(consumePendingPayment()).toEqual({
+      amount: '249.50',
+      merchant: 'Swiggy',
+      paymentMethod: 'upi',
+      categoryHint: 'food',
+      sourceApp: 'GPay',
+      note: undefined,
+    });
+  });
+
+  it('delivers live payment-detected events to subscribers', () => {
+    const onPayment = vi.fn();
+    const unsubscribe = subscribePaymentDetected(onPayment);
+
+    window.dispatchEvent(
+      new CustomEvent(PAYMENT_DETECTED_EVENT, {
+        detail: { amount: '1250', merchant: 'Blinkit', paymentMethod: 'card' },
+      }),
+    );
+
+    expect(onPayment).toHaveBeenCalledWith({
+      amount: '1250',
+      merchant: 'Blinkit',
+      paymentMethod: 'card',
+      categoryHint: undefined,
+      note: undefined,
+      sourceApp: undefined,
+    });
+    unsubscribe();
+  });
+
+  it('matches category hints against active household categories', () => {
+    const categories: Category[] = [
+      {
+        id: 'cat-food',
+        household_id: 'h1',
+        name: 'Food & Dining',
+        icon: 'Utensils',
+        color: '#9AE6B4',
+        is_active: true,
+        is_system: false,
+        created_by: null,
+        created_at: '',
+      },
+      {
+        id: 'cat-archived',
+        household_id: 'h1',
+        name: 'Groceries',
+        icon: 'ShoppingBag',
+        color: '#68D391',
+        is_active: false,
+        is_system: false,
+        created_by: null,
+        created_at: '',
+      },
+    ];
+
+    expect(matchCategoryByHint(categories, 'food')).toBe('cat-food');
+    expect(matchCategoryByHint(categories, 'groceries')).toBeNull();
   });
 });
