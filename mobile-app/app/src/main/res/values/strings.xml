@@ -30,4 +30,6 @@
     <string name="payment_notification_title">Payment detected: ₹%1$s</string>
     <string name="payment_notification_body_merchant">Tap to add expense for %1$s</string>
     <string name="payment_notification_body_generic">Tap to add expense to FamilyLedger</string>
+    <string name="shortcut_payment_setup_short">Popup Setup</string>
+    <string name="shortcut_payment_setup_long">Auto Expense Popup Setup</string>
 </resources>

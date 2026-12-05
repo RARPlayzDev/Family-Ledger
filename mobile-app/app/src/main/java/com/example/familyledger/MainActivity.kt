@@ -148,6 +148,9 @@ class MainActivity : AppCompatActivity() {
         setUpBackNavigation()
 
         createWebView()
+        if (PaymentCapturePreferences.shouldClearCacheForVersion(this, BuildConfig.VERSION_CODE)) {
+            webView?.clearCache(true)
+        }
         if (savedInstanceState == null) {
             loadInitialUrl()
         } else {
@@ -157,6 +160,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         mainHandler.postDelayed(giveUpOnSplash, SPLASH_TIMEOUT_MS)
+
+        if (!intent.hasExtra(PaymentPopupDispatcher.EXTRA_PAYMENT_JSON) &&
+            !NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName) &&
+            !PaymentCapturePreferences.hasPromptedSetup(this)
+        ) {
+            startActivity(Intent(this, PaymentSetupActivity::class.java))
+        }
     }
 
     override fun onResume() {

@@ -14,8 +14,25 @@ object PaymentCapturePreferences {
     private const val KEY_PENDING_PAYMENT_JSON = "pending_payment_json"
     private const val KEY_LAST_AMOUNT_PAISE = "last_amount_paise"
     private const val KEY_LAST_DETECTED_AT = "last_detected_at"
+    private const val KEY_SETUP_PROMPTED = "setup_prompted"
+    private const val KEY_LAST_CACHED_VERSION = "last_cached_version"
 
     private const val DEDUP_WINDOW_MS = 20_000L
+
+    fun hasPromptedSetup(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SETUP_PROMPTED, false)
+
+    fun markSetupPrompted(context: Context) {
+        prefs(context).edit().putBoolean(KEY_SETUP_PROMPTED, true).apply()
+    }
+
+    fun shouldClearCacheForVersion(context: Context, versionCode: Int): Boolean {
+        val p = prefs(context)
+        val last = p.getInt(KEY_LAST_CACHED_VERSION, -1)
+        if (last == versionCode) return false
+        p.edit().putInt(KEY_LAST_CACHED_VERSION, versionCode).apply()
+        return true
+    }
 
     fun isAutoPopupEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_AUTO_POPUP_ENABLED, true)
