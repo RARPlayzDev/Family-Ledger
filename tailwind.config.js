@@ -5,20 +5,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        // FamilyLedger · dark obsidian + electric violet finance palette.
-        canvas: '#08090C',
+        // FamilyLedger · true pitch-black OLED + electric violet/cyan palette.
+        canvas: '#030406',
         surface: {
-          DEFAULT: '#101218',
-          raised: '#161922',
-          sunken: '#0B0D12',
+          DEFAULT: '#0A0B0F',
+          raised: '#11131A',
+          sunken: '#060709',
           /** Pressed / hovered tint for rows, menus and chips. */
-          hover: '#1C202B',
+          hover: '#161923',
           /** Selected / active tint for chips, tiles and code blocks. */
-          active: '#232836',
+          active: '#1D2130',
         },
         line: {
-          DEFAULT: '#1E222D',
-          strong: '#2C3242',
+          DEFAULT: '#1A1D26',
+          strong: '#272B38',
         },
         accent: {
           DEFAULT: '#8B5CF6',

@@ -3,14 +3,19 @@ export type AiChatMessage = {
   content: string;
 };
 
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_MODELS = [
+  'llama-3.1-8b-instant',
+  'llama3-8b-8192',
+  'gemma2-9b-it',
+  'llama-3.3-70b-versatile',
+];
 
 /**
  * Sends a chat turn to Groq.
  *
  * Uses `/api/ai` in production (Vercel) so `GROQ_API_KEY` stays server-side,
  * and falls back to `VITE_GROQ_API_KEY` during local `npm run dev` when `/api/ai`
- * is unavailable.
+ * is unavailable. Automatically falls back across Groq models if one is unavailable.
  */
 export async function askGroqAssistant({
   messages,
@@ -35,7 +40,6 @@ export async function askGroqAssistant({
     }
   } catch (err) {
     if (!(err instanceof TypeError)) {
-      // Only fall through to direct client key if /api/ai route isn't served locally (404/503/network).
       if (err instanceof Error && !err.message.includes('404')) {
         throw err;
       }
@@ -59,27 +63,35 @@ export async function askGroqAssistant({
     .filter(Boolean)
     .join('\n');
 
-  const directRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${clientKey.trim()}`,
-    },
-    body: JSON.stringify({
-      model: GROQ_MODEL,
-      temperature: 0.4,
-      max_tokens: 700,
-      messages: [{ role: 'system', content: systemPrompt }, ...messages.slice(-12)],
-    }),
-  });
+  let lastError = 'Groq API error';
+  for (const model of GROQ_MODELS) {
+    const directRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${clientKey.trim()}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.4,
+        max_tokens: 700,
+        messages: [{ role: 'system', content: systemPrompt }, ...messages.slice(-12)],
+      }),
+    });
 
-  if (!directRes.ok) {
+    if (directRes.ok) {
+      const data = (await directRes.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      return data.choices?.[0]?.message?.content ?? 'No response received.';
+    }
+
     const errText = await directRes.text();
-    throw new Error(errText || `Groq API error (${directRes.status})`);
+    lastError = errText || `Groq API error (${directRes.status})`;
+    if (!lastError.includes('model_not_found') && directRes.status !== 404) {
+      throw new Error(lastError);
+    }
   }
 
-  const data = (await directRes.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  return data.choices?.[0]?.message?.content ?? 'No response received.';
+  throw new Error(lastError);
 }

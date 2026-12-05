@@ -128,7 +128,7 @@ export function AiAssistantPage() {
                 FamilyLedger AI
               </h1>
               <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
-                Groq Llama 3.3
+                Groq AI
               </span>
             </div>
             <p className="truncate text-xs text-content-subtle">

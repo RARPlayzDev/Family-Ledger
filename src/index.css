@@ -6,15 +6,15 @@
   :root {
     color-scheme: dark;
 
-    /* FamilyLedger · dark obsidian + violet/cyan fintech design tokens. */
-    --fl-canvas: #08090C;
-    --fl-surface: #101218;
-    --fl-surface-raised: #161922;
-    --fl-surface-sunken: #0B0D12;
-    --fl-surface-hover: #1C202B;
-    --fl-surface-active: #232836;
-    --fl-line: #1E222D;
-    --fl-line-strong: #2C3242;
+    /* FamilyLedger · true pitch-black OLED + violet/cyan fintech design tokens. */
+    --fl-canvas: #030406;
+    --fl-surface: #0A0B0F;
+    --fl-surface-raised: #11131A;
+    --fl-surface-sunken: #060709;
+    --fl-surface-hover: #161923;
+    --fl-surface-active: #1D2130;
+    --fl-line: #1A1D26;
+    --fl-line-strong: #272B38;
     --fl-accent: #8B5CF6;
     --fl-accent-strong: #7C3AED;
     --fl-accent-soft: rgba(139, 92, 246, 0.14);

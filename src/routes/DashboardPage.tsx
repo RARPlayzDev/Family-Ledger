@@ -16,8 +16,8 @@ import { KpiRow } from '@/features/dashboard/KpiRow';
 import { BudgetPulseCard } from '@/features/dashboard/BudgetPulseCard';
 import { MemberSpendCard } from '@/features/dashboard/MemberSpendCard';
 import { AllExpensesDonutCard } from '@/features/dashboard/AllExpensesDonutCard';
-import { ExpenseList } from '@/features/expenses/ExpenseList';
 import { useExpenseComposer } from '@/features/expenses/use-expense-composer';
+import { PAYMENT_METHOD_LABELS } from '@/domain/expenses';
 import { useMonthlyInsights } from '@/hooks/use-analytics';
 import { useHousehold } from '@/hooks/use-household';
 import { useSession } from '@/hooks/use-session';
@@ -189,8 +189,8 @@ export function DashboardPage() {
           </Card>
 
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Card>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="glass-card animate-fade-in-up">
               <CardHeader>
                 <CardTitle>Latest activity</CardTitle>
                 <Link to="/app/transactions" className="text-2xs text-accent hover:underline">
@@ -198,11 +198,43 @@ export function DashboardPage() {
                 </Link>
               </CardHeader>
               <CardContent>
-                <ExpenseList
-                  expenses={data.recentExpenses}
-                  emptyTitle="Nothing recorded this month"
-                  emptyDescription="Add the first expense of the month and it appears here for the whole family."
-                />
+                {data.recentExpenses.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-content-subtle">
+                    Nothing recorded this month. Add the first expense to see it here.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {data.recentExpenses.map((expense: ExpenseWithRelations) => (
+                      <li
+                        key={expense.id}
+                        onClick={() => composer.openEdit(expense)}
+                        className="flex cursor-pointer items-center gap-3 rounded-xl px-1.5 py-2.5 transition-colors hover:bg-surface-hover first:pt-1.5 last:pb-1.5"
+                      >
+                        <CategoryIcon
+                          name={expense.category?.icon}
+                          color={expense.category?.color}
+                          size="sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-medium text-content">
+                            {expense.merchant?.trim() || expense.category?.name || 'Expense'}
+                          </p>
+                          <p className="truncate text-2xs text-content-subtle">
+                            {relativeDayLabel(expense.expense_date)} ·{' '}
+                            {expense.spender?.display_name ?? 'Member'}
+                          </p>
+                        </div>
+                        <span className="hidden rounded-full border border-line bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-content-muted sm:inline-block">
+                          {PAYMENT_METHOD_LABELS[expense.payment_method]}
+                        </span>
+                        <Money
+                          paise={expense.amount_paise}
+                          className="shrink-0 text-xs font-semibold text-content sm:text-sm"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
 

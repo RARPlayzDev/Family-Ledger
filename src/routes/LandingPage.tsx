@@ -8,8 +8,8 @@ import {
   Smartphone,
   Sparkles,
   Users,
-  Wallet,
 } from 'lucide-react';
+import { FamilyLedgerLogo } from '@/components/brand/FamilyLedgerLogo';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/hooks/use-session';
 
@@ -59,11 +59,8 @@ export function LandingPage() {
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink shadow-soft">
-              <Wallet className="size-4.5" />
-            </span>
-            <span className="text-sm font-semibold tracking-tight text-content">FamilyLedger</span>
+          <Link to="/">
+            <FamilyLedgerLogo />
           </Link>
           <div className="flex items-center gap-2.5">
             {session ? (

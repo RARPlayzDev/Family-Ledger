@@ -1,7 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="7" fill="#0B0C0E" />
-  <rect x="6.5" y="7.5" width="19" height="17" rx="3" stroke="#25282D" fill="#141619" />
-  <path d="M11 12.5h10" stroke="#9AE6B4" stroke-width="1.8" stroke-linecap="round" />
-  <path d="M11 16.5h4.5" stroke="#9BA1AA" stroke-width="1.8" stroke-linecap="round" />
-  <path d="M11 20.5h7" stroke="#9BA1AA" stroke-width="1.8" stroke-linecap="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <rect width="40" height="40" rx="10" fill="#050507"/>
+  <defs>
+    <linearGradient id="t" x1="4" y1="6" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="b" x1="4" y1="20" x2="36" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <path d="M6 8H24L34 20H16L6 8Z" fill="url(#t)"/>
+  <path d="M6 20H24L34 32H16L6 20Z" fill="url(#b)"/>
 </svg>
