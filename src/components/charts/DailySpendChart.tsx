@@ -34,11 +34,12 @@ export function DailySpendChart({
         <AreaChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="familyledger-daily" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={CHART_COLORS.accent} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={CHART_COLORS.accent} stopOpacity={0.02} />
+              <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.45} />
+              <stop offset="55%" stopColor="#6366F1" stopOpacity={0.18} />
+              <stop offset="100%" stopColor="#4F46E5" stopOpacity={0.01} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+          <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={16} {...AXIS_PROPS} />
           <YAxis width={64} tickFormatter={compactPaiseTick} {...AXIS_PROPS} />
           <Tooltip
@@ -61,8 +62,9 @@ export function DailySpendChart({
             type="monotone"
             dataKey="total_paise"
             name="Spent that day"
-            stroke={CHART_COLORS.accent}
-            strokeWidth={2}
+            stroke="#8B5CF6"
+            strokeWidth={2.5}
+            activeDot={{ r: 5, fill: '#A78BFA', stroke: '#FFFFFF', strokeWidth: 2 }}
             fill="url(#familyledger-daily)"
           />
         </AreaChart>

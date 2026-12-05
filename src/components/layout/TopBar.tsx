@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogOut, Plus, Settings, Wallet } from 'lucide-react';
+import { LogOut, Plus, Settings, Sparkles, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AiAssistantDrawer } from '@/features/ai/AiAssistantDrawer';
 import { Avatar } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -26,6 +28,7 @@ export function TopBar() {
   const { displayName, email, profile, signOut } = useSession();
   const { hasHousehold } = useHousehold();
   const composer = useExpenseComposer();
+  const [aiOpen, setAiOpen] = useState(false);
 
   return (
     <header
@@ -56,6 +59,16 @@ export function TopBar() {
 
           {hasHousehold ? (
             <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setAiOpen(true)}
+                aria-label="Open AI Assistant"
+                className="border-violet-500/35 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20"
+              >
+                <Sparkles className="size-3.5 text-violet-300" />
+                <span className="hidden sm:inline">AI</span>
+              </Button>
               <Button
                 size="sm"
                 className="hidden sm:inline-flex"
@@ -115,6 +128,7 @@ export function TopBar() {
           </DropdownMenu>
         </div>
       </div>
+      <AiAssistantDrawer open={aiOpen} onClose={() => setAiOpen(false)} />
     </header>
   );
 }

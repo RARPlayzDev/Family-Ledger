@@ -16,6 +16,7 @@ object PaymentCapturePreferences {
     private const val KEY_LAST_DETECTED_AT = "last_detected_at"
     private const val KEY_SETUP_PROMPTED = "setup_prompted"
     private const val KEY_LAST_CACHED_VERSION = "last_cached_version"
+    private const val KEY_DIAGNOSTIC_LOG = "diagnostic_log"
 
     private const val DEDUP_WINDOW_MS = 20_000L
 
@@ -78,6 +79,16 @@ object PaymentCapturePreferences {
             put("sourceApp", payment.sourceApp)
         }.toString()
     }
+
+    fun appendDiagnosticLog(context: Context, entry: String) {
+        val p = prefs(context)
+        val existing = p.getString(KEY_DIAGNOSTIC_LOG, "") ?: ""
+        val lines = (listOf(entry) + existing.lines().filter { it.isNotBlank() }).take(8)
+        p.edit().putString(KEY_DIAGNOSTIC_LOG, lines.joinToString("\n")).apply()
+    }
+
+    fun getDiagnosticLog(context: Context): String =
+        prefs(context).getString(KEY_DIAGNOSTIC_LOG, "") ?: ""
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

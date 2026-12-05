@@ -15,6 +15,7 @@ import { CategoryBarChart, CategoryLegend } from '@/components/charts/CategoryBa
 import { KpiRow } from '@/features/dashboard/KpiRow';
 import { BudgetPulseCard } from '@/features/dashboard/BudgetPulseCard';
 import { MemberSpendCard } from '@/features/dashboard/MemberSpendCard';
+import { AllExpensesDonutCard } from '@/features/dashboard/AllExpensesDonutCard';
 import { ExpenseList } from '@/features/expenses/ExpenseList';
 import { useExpenseComposer } from '@/features/expenses/use-expense-composer';
 import { useMonthlyInsights } from '@/hooks/use-analytics';
@@ -134,51 +135,58 @@ export function DashboardPage() {
             today={today}
           />
 
-          <div className="grid gap-3 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <div className="flex flex-col gap-0.5">
-                  <CardTitle>Daily spending</CardTitle>
-                  <p className="text-xs text-content-muted">
-                    Quiet days are plotted as zero, so gaps in spending stay visible.
-                  </p>
-                </div>
-                <Badge tone="accent">
-                  {data.totals.expense_count}{' '}
-                  {data.totals.expense_count === 1 ? 'expense' : 'expenses'}
-                </Badge>
-              </CardHeader>
-              <CardContent>
-                <DailySpendChart dailyTotals={data.dailyTotals} />
-              </CardContent>
-            </Card>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="space-y-4 lg:col-span-2">
+              <Card className="glass-card animate-fade-in-up">
+                <CardHeader>
+                  <div className="flex flex-col gap-0.5">
+                    <CardTitle>Daily spending</CardTitle>
+                    <p className="text-xs text-content-muted">
+                      Quiet days are plotted as zero, so gaps in spending stay visible.
+                    </p>
+                  </div>
+                  <Badge tone="accent">
+                    {data.totals.expense_count}{' '}
+                    {data.totals.expense_count === 1 ? 'expense' : 'expenses'}
+                  </Badge>
+                </CardHeader>
+                <CardContent>
+                  <DailySpendChart dailyTotals={data.dailyTotals} height={240} />
+                </CardContent>
+              </Card>
 
-            <BudgetPulseCard
-              householdId={householdId}
-              monthKey={monthKey}
-              totalSpentPaise={data.totals.total_paise}
-              categoryTotals={data.categoryTotals}
-              isOwner={isOwner}
-              today={today}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <BudgetPulseCard
+                  householdId={householdId}
+                  monthKey={monthKey}
+                  totalSpentPaise={data.totals.total_paise}
+                  categoryTotals={data.categoryTotals}
+                  isOwner={isOwner}
+                  today={today}
+                />
+                <MemberSpendCard memberTotals={data.memberTotals} />
+              </div>
+            </div>
+
+            <AllExpensesDonutCard
+              totalPaise={data.totals.total_paise}
+              categories={categoryShares}
+              members={data.memberTotals}
             />
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <MemberSpendCard memberTotals={data.memberTotals} />
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Where the money went</CardTitle>
-                <Link to="/app/analytics" className="text-2xs text-accent hover:underline">
-                  Full analytics
-                </Link>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <CategoryBarChart categories={categoryShares.slice(0, 6)} />
-                <CategoryLegend categories={categoryShares} limit={5} />
-              </CardContent>
-            </Card>
-          </div>
+          <Card className="glass-card animate-fade-in-up">
+            <CardHeader>
+              <CardTitle>Category breakdown</CardTitle>
+              <Link to="/app/analytics" className="text-2xs text-accent hover:underline">
+                Full analytics
+              </Link>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <CategoryBarChart categories={categoryShares.slice(0, 6)} />
+              <CategoryLegend categories={categoryShares} limit={5} />
+            </CardContent>
+          </Card>
 
 
           <div className="grid gap-3 lg:grid-cols-2">

@@ -38,6 +38,7 @@ class PaymentSetupActivity : AppCompatActivity() {
     private lateinit var notifAccessBadge: TextView
     private lateinit var overlayBadge: TextView
     private lateinit var postNotifBadge: TextView
+    private lateinit var diagnosticLogView: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +74,13 @@ class PaymentSetupActivity : AppCompatActivity() {
         updateBadge(notifAccessBadge, hasNotifAccess)
         updateBadge(overlayBadge, hasOverlay)
         updateBadge(postNotifBadge, hasPostNotif)
+
+        val logs = PaymentCapturePreferences.getDiagnosticLog(this)
+        diagnosticLogView.text = if (logs.isBlank()) {
+            "No notifications seen yet. Make a ₹1 UPI payment or receive a bank SMS after granting Notification Access."
+        } else {
+            logs
+        }
     }
 
     private fun updateBadge(badge: TextView, granted: Boolean) {
@@ -189,7 +197,7 @@ class PaymentSetupActivity : AppCompatActivity() {
         // Test popup button
         root.addView(
             MaterialButton(this).apply {
-                text = "Test Expense Popup Now"
+                text = "Test Floating Overlay Popup"
                 isAllCaps = false
                 setTextColor(ContextCompat.getColor(context, R.color.fl_accent_ink))
                 setBackgroundColor(ContextCompat.getColor(context, R.color.fl_accent))
@@ -198,24 +206,51 @@ class PaymentSetupActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                 ).apply { topMargin = dp(8) }
                 setOnClickListener {
-                    PaymentCapturePreferences.markSetupPrompted(this@PaymentSetupActivity)
-                    PaymentPopupDispatcher.dispatch(
-                        context = this@PaymentSetupActivity,
-                        payment = ParsedPayment(
-                            amount = "249",
-                            amountPaise = 24_900L,
-                            merchant = "Swiggy",
-                            paymentMethod = "upi",
-                            categoryHint = "food",
-                            sourceApp = "Test Payment",
-                            note = "Paid ₹249 to Swiggy via UPI",
-                        ),
-                        forceImmediateLaunch = true,
+                    val sample = ParsedPayment(
+                        amount = "249",
+                        amountPaise = 24_900L,
+                        merchant = "Swiggy",
+                        paymentMethod = "upi",
+                        categoryHint = "food",
+                        sourceApp = "Test Payment",
+                        note = "Paid ₹249 to Swiggy via UPI",
                     )
-                    finish()
+                    if (PaymentOverlayManager.show(this@PaymentSetupActivity, sample)) {
+                        PaymentCapturePreferences.markSetupPrompted(this@PaymentSetupActivity)
+                    } else {
+                        PaymentCapturePreferences.markSetupPrompted(this@PaymentSetupActivity)
+                        PaymentPopupDispatcher.dispatch(
+                            context = this@PaymentSetupActivity,
+                            payment = sample,
+                            forceImmediateLaunch = true,
+                        )
+                        finish()
+                    }
                 }
             },
         )
+
+        // Diagnostic log card
+        diagnosticLogView = TextView(this).apply {
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(context, R.color.fl_content_muted))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(ContextCompat.getColor(this@PaymentSetupActivity, R.color.fl_surface_sunken))
+                setStroke(dp(1), ContextCompat.getColor(this@PaymentSetupActivity, R.color.fl_line_strong))
+            }
+        }
+        root.addView(
+            TextView(this).apply {
+                text = "Recent Notification Log"
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(ContextCompat.getColor(context, R.color.fl_content))
+                setPadding(0, dp(16), 0, dp(6))
+            },
+        )
+        root.addView(diagnosticLogView)
 
         // Continue to app button
         root.addView(

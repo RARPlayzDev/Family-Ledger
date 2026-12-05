@@ -43,7 +43,9 @@ object PaymentPopupDispatcher {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
             Settings.canDrawOverlays(context)
 
-        if (canPopOverApps) {
+        if (!forceImmediateLaunch && PaymentOverlayManager.canDrawOverlay(context)) {
+            PaymentOverlayManager.show(context, payment)
+        } else if (canPopOverApps) {
             try {
                 context.startActivity(launchIntent)
             } catch (e: Exception) {

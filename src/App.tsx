@@ -9,10 +9,13 @@ import { ToastProvider } from '@/hooks/use-toast';
 import { ExpenseComposerProvider } from '@/features/expenses/use-expense-composer';
 import { ErrorBoundary } from '@/components/system/ErrorBoundary';
 import { ConfigurationNotice } from '@/components/system/system-screens';
+import { MaintenanceScreen } from '@/components/system/MaintenanceScreen';
+import { adminSettings } from '@/config/admin-settings';
 import { RequireHousehold, RequireSession } from '@/components/auth/route-guards';
 import { AppShell } from '@/components/layout/AppShell';
 import { Toaster } from '@/components/ui/toaster';
 
+import { LandingPage } from '@/routes/LandingPage';
 import { AuthPage } from '@/routes/AuthPage';
 import { OnboardingPage } from '@/routes/OnboardingPage';
 import { DashboardPage } from '@/routes/DashboardPage';
@@ -32,6 +35,10 @@ function RootRedirect() {
 
 export function App() {
   const [queryClient] = useState(() => createQueryClient());
+
+  if (adminSettings.maintenanceMode) {
+    return <MaintenanceScreen />;
+  }
 
   if (!supabaseEnv.isConfigured) {
     return <ConfigurationNotice />;
@@ -79,8 +86,8 @@ export function App() {
                     <Route path="settings" element={<SettingsPage />} />
                   </Route>
 
-                  {/* Default redirect to /app */}
-                  <Route path="/" element={<RootRedirect />} />
+                  {/* Public landing page & fallback */}
+                  <Route path="/" element={<LandingPage />} />
                   <Route path="*" element={<RootRedirect />} />
                 </Routes>
                 <Toaster />

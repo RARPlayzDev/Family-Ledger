@@ -76,18 +76,24 @@ object PaymentNotificationParser {
     private val DEBIT_KEYWORDS = listOf(
         "paid",
         "debited",
+        "debit",
+        "dr ",
+        "dr.",
         "sent",
+        "money sent",
         "spent",
         "payment of",
         "payment successful",
         "payment complete",
         "transferred",
+        "transfer of",
         "trf to",
         "withdrawn",
         "charged",
         "purchase of",
         "txn of",
         "txn ",
+        "upi/",
         "auto-pay",
         "autopay",
     )
@@ -143,9 +149,8 @@ object PaymentNotificationParser {
         val hasDebit = DEBIT_KEYWORDS.any { lower.contains(it) }
         val hasCredit = CREDIT_ONLY_KEYWORDS.any { lower.contains(it) }
         if (hasCredit && !hasDebit) return null
-        if (!hasDebit && !isKnownPaymentApp) return null
-        // Even in a payment app, require a debit signal unless it's clearly a payment confirmation.
-        if (!hasDebit) return null
+        val looksLikeAppTransfer = isKnownPaymentApp && (lower.contains(" to ") || lower.contains("towards "))
+        if (!hasDebit && !looksLikeAppTransfer) return null
 
         val amountMatch = AMOUNT_REGEX.find(combined)
             ?: SUFFIX_CURRENCY_REGEX.find(combined)

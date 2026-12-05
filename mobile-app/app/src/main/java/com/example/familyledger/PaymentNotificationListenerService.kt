@@ -33,9 +33,32 @@ class PaymentNotificationListenerService : NotificationListenerService() {
             linesText?.takeIf(String::isNotEmpty),
         ).distinct().joinToString(" · ")
 
-        val parsed = PaymentNotificationParser.parse(packageName, title, text) ?: return
-        if (PaymentCapturePreferences.isDuplicateAndRecord(this, parsed.amountPaise)) return
+        val parsed = PaymentNotificationParser.parse(packageName, title, text)
+        if (parsed == null) {
+            val preview = listOfNotNull(title, text)
+                .joinToString(" · ")
+                .replace("\n", " ")
+                .take(70)
+            if (preview.isNotBlank() && !preview.lowercase().contains("otp")) {
+                PaymentCapturePreferences.appendDiagnosticLog(
+                    this,
+                    "SKIP [$packageName]: $preview",
+                )
+            }
+            return
+        }
+        if (PaymentCapturePreferences.isDuplicateAndRecord(this, parsed.amountPaise)) {
+            PaymentCapturePreferences.appendDiagnosticLog(
+                this,
+                "DUP ₹${parsed.amount} [$packageName]",
+            )
+            return
+        }
 
+        PaymentCapturePreferences.appendDiagnosticLog(
+            this,
+            "MATCH ₹${parsed.amount} ${parsed.merchant} [$packageName]",
+        )
         PaymentPopupDispatcher.dispatch(this, parsed)
     }
 }
